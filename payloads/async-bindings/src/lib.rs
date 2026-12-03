@@ -48,6 +48,7 @@ impl Guest for MyComponent {
         info(&prefix);
         info("Starting an infinite loop");
         loop {
+            toggle_led();
             sleep(1000); // Sleeping here enables the runtime (e.g. a coap handler for transmitting a different capsule) to continue execution
         }
     }
