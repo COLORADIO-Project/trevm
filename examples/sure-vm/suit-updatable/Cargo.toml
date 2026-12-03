@@ -8,7 +8,7 @@ publish = false
 [dependencies]
 ariel-os = { workspace = true, features = ["coap", "defmt", "i2c", "random"] }
 
-ariel-os-bindings = { workspace = true, features = ["log", "rng", "time"] }
+ariel-os-bindings = { workspace = true, features = ["log", "rng", "time", "gpio"] }
 
 coap-handler = "0.2.0"
 coap-handler-implementations = "0.6.1"

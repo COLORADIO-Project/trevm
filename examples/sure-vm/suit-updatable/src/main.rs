@@ -7,6 +7,7 @@ use core::ptr::NonNull;
 use alloc::vec::Vec;
 use ariel_os::coap::coap_run;
 use ariel_os::log::{Debug2Format, error, info, warn};
+use ariel_os::gpio::{Output, Level};
 
 use coap_handler_implementations::{HandlerBuilder, ReportingHandlerBuilder, new_dispatcher};
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
@@ -23,6 +24,7 @@ use crate::suit::{UpdateError, build_and_authenticate_manifest, fetch_and_verify
 use crate::vm_control::{VmControl, VmEvent, wait_for_update_request};
 
 mod coap_fetch;
+mod pins;
 mod suit;
 mod vm_control;
 
@@ -33,7 +35,7 @@ bindgen!({
         "ariel:wasm-bindings/log-api": ariel_os_bindings::wasm::log,
         "ariel:wasm-bindings/time-api": ariel_os_bindings::wasm::time,
         "ariel:wasm-bindings/rng-api": ariel_os_bindings::wasm::rng,
-
+        "ariel:wasm-bindings/gpio-api": ariel_os_bindings::wasm::gpio,
     },
     require_store_data_send: true,
 });
@@ -110,8 +112,12 @@ async fn suit_update_task() {
     }
 }
 
-#[ariel_os::task(autostart)]
-async fn runner_task() {
+ariel_os::hal::group_peripherals!(Peripherals {
+    leds: pins::LedPeripherals,
+});
+
+#[ariel_os::task(autostart, peripherals)]
+async fn runner_task(peripherals: Peripherals) {
     let engine = make_engine();
     let initial_capsule = include_bytes!("../payload.cwasm").as_slice();
     let mut capsule: Vec<u8> = Vec::from(initial_capsule);
@@ -120,6 +126,7 @@ async fn runner_task() {
     ExampleAsync::add_to_linker::<_, HasSelf<_>>(&mut linker, |state| state).unwrap();
 
     let mut host = ArielOSHost::default();
+    host.bind_led(Output::new(peripherals.leds.led0, Level::Low));
 
     loop {
         let (returned_host, result) = run_capsule(&engine, &linker, capsule, host).await;

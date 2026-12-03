@@ -19,9 +19,11 @@ generate!({
     generate_all,
 });
 
+use ariel::wasm_bindings::gpio_api::{toggle_led, wait_for_button_low};
 use ariel::wasm_bindings::log_api::info;
 use ariel::wasm_bindings::rng_api::RNG;
 use ariel::wasm_bindings::time_api::{now_as_millis, sleep};
+
 struct MyComponent;
 
 impl Guest for MyComponent {
